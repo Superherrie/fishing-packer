@@ -1,5 +1,5 @@
 // Keeps the app shell on the phone so the list opens without signal. Data sync is handled by the page.
-const CACHE = 'fish-v2';
+const CACHE = 'fish-v3';
 const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 
