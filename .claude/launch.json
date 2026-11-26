@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "fishing-packer", "runtimeExecutable": "py", "runtimeArgs": ["-3", "-m", "http.server", "5197", "--directory", "C:\\Users\\User1\\fishing-packer"], "port": 5197 }
+  ]
+}

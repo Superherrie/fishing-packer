@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fishing Trip Packer</title>
+<meta name="theme-color" content="#2f5d4e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* One phone-width column; dam-water greens with a float-orange accent for "still to pack" */
+:root{
+  --bg:#eef1ea; --surface:#fbfcf8; --line:#d3dacb; --fg:#1d2a22; --muted:#5f6d62;
+  --water:#2f5d4e; --water-soft:#dbe7df; --float:#e8590c; --float-soft:#fde4d3; --done:#3d7a4f; --bad:#c0392b;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111814; --surface:#18221c; --line:#2b3a31; --fg:#e4ebe3; --muted:#9aa99d;
+  --water:#7fb8a2; --water-soft:#1f3229; --float:#ff8a3d; --float-soft:#3a2416; --done:#7cc48f; --bad:#ff7b6b; color-scheme:dark}}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 64px}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:2rem;line-height:1.05}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem;text-transform:uppercase;letter-spacing:.08em;color:var(--water)}
+.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--fg);
+  border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--float);outline-offset:2px}
+.primary{background:var(--water);border-color:var(--water);color:var(--surface)}
+.ghost{background:transparent;border-color:transparent;color:var(--water);padding-inline:6px}
+.danger{color:var(--bad);border-color:currentColor;background:transparent}
+input[type=text],input[type=email],input[type=password],input[type=date],textarea,select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:140px;resize:vertical}
+label.field{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.trip{display:flex;flex-direction:column;gap:8px;text-align:left;width:100%}
+.trip .name{font-family:var(--display);font-size:1.3rem}
+.bar{height:8px;border-radius:99px;background:var(--float-soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--done);border-radius:99px}
+.count{font-variant-numeric:tabular-nums;font-weight:600}
+.cat{display:flex;flex-direction:column;gap:2px}
+.cat-head{display:flex;justify-content:space-between;align-items:baseline;padding:4px 2px 6px;border-bottom:2px solid var(--water-soft)}
+.item{display:flex;align-items:center;gap:12px;padding:6px 2px;border-bottom:1px solid var(--line);min-height:48px}
+.item input[type=checkbox]{width:26px;height:26px;accent-color:var(--done);flex:none}
+.item label{flex:1;min-width:0;cursor:pointer}
+.item.packed label{color:var(--muted);text-decoration:line-through}
+.x{min-height:36px;min-width:36px;padding:0;border-radius:8px;color:var(--muted)}
+.addform{display:flex;gap:8px;margin-top:6px}
+.addform input{flex:1;min-width:0}
+.addform button{flex:none}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--float-soft);color:var(--float)}
+.tag.ok{background:var(--water-soft);color:var(--done)}
+.sync{font-size:.75rem;font-weight:600;color:var(--muted)}
+.sync.off{color:var(--float)}
+.note{white-space:pre-wrap;border-left:3px solid var(--float);padding:2px 0 2px 12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);
+  padding:10px 16px;border-radius:10px;font-weight:600;max-width:90vw;z-index:20}
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px;display:flex;flex-direction:column;gap:8px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.check{display:flex;gap:8px;align-items:center;font-size:.92rem}
+.check input{width:20px;height:20px;accent-color:var(--water)}
+.empty{text-align:center;padding:24px 12px}
+.err{color:var(--bad);font-weight:600}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .25s ease}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="panel empty"><h2>Loading your lists…</h2></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  const app = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+  const sb = window.supabase && window.FISH_CONFIG ? window.supabase.createClient(FISH_CONFIG.url, FISH_CONFIG.anonKey, {auth:{persistSession:true, storageKey:'fish-auth'}}) : null;
+
+  const S = { view:'home', tripId:null, edit:false, hideDone:false, alsoMaster:true, confirmDel:false,
+    session:null, member:null, authReady:false, master:{categories:[]}, trips:{}, loaded:false, sync:'ok', loginErr:'' };
+
+  // ---------- local copy (works offline at the dam) ----------
+  const LS = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+               set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+  let dirty = LS.get('fish-dirty', {master:false, trips:{}, deleted:[]});
+  function saveCache(){ LS.set('fish-cache', {master:S.master, trips:S.trips}); LS.set('fish-dirty', dirty); }
+  (function loadCache(){ const c = LS.get('fish-cache', null); if(c){ S.master = c.master || S.master; S.trips = c.trips || {}; S.loaded = true; } })();
+
+  const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function fmtDate(iso){ if(!iso) return ''; const [y,m,d]=String(iso).split('-').map(Number); if(!y||!m||!d) return ''; return d+' '+MONTHS[m-1]+' '+y; }
+  function dateRange(t){ const a=fmtDate(t.start), b=fmtDate(t.end); return a && b && a!==b ? a+' – '+b : (a||b||''); }
+  function toast(msg){ toastEl.textContent=msg; toastEl.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>toastEl.hidden=true,2200); }
+
+  // ---------- sync ----------
+  const toRow = t => ({ id:t.id, name:t.name||'Trip', place:t.place||null, start_date:t.start||null, end_date:t.end||null,
+    notes:t.notes||'', items:t.items||[], created_at:new Date(t.createdAt||Date.now()).toISOString(), updated_at:new Date().toISOString() });
+  const fromRow = r => ({ id:r.id, name:r.name, place:r.place||'', start:r.start_date||'', end:r.end_date||'', notes:r.notes||'',
+    items:r.items||[], createdAt:Date.parse(r.created_at)||0 });
+
+  let flushTimer = null, flushing = false;
+  function schedule(){ saveCache(); setSync(); clearTimeout(flushTimer); flushTimer = setTimeout(flush, 400); }
+  const hasDirty = () => dirty.master || Object.keys(dirty.trips).length || dirty.deleted.length;
+  function setSync(state){
+    S.sync = state || (hasDirty() ? (navigator.onLine ? 'saving' : 'offline') : 'ok');
+    const el = document.getElementById('sync'); if(el){ el.textContent = syncLabel(); el.className = 'sync'+(S.sync==='offline'||S.sync==='error'?' off':''); }
+  }
+  const syncLabel = () => ({ok:'Synced', saving:'Saving…', offline:'Offline · saved on phone', error:'Not synced yet · saved on phone'})[S.sync];
+
+  async function flush(){
+    if(!sb || !S.member || flushing || !hasDirty()) { setSync(); return; }
+    if(!navigator.onLine){ setSync('offline'); return; }
+    flushing = true;
+    try{
+      if(dirty.master){ dirty.master = false;
+        const { error } = await sb.from('fish_master').upsert({id:1, categories:S.master.categories, updated_at:new Date().toISOString()});
+        if(error){ dirty.master = true; throw error; } }
+      for(const id of Object.keys(dirty.trips)){
+        const t = S.trips[id]; delete dirty.trips[id]; if(!t) continue;
+        const { error } = await sb.from('fish_trips').upsert(toRow(t));
+        if(error){ dirty.trips[id] = true; throw error; } }
+      while(dirty.deleted.length){ const id = dirty.deleted[0];
+        const { error } = await sb.from('fish_trips').delete().eq('id', id);
+        if(error) throw error; dirty.deleted.shift(); }
+      saveCache(); flushing = false; setSync(); if(hasDirty()) schedule();
+    }catch(e){ flushing = false; saveCache(); setSync('error'); clearTimeout(flushTimer); flushTimer = setTimeout(flush, 15000); }
+  }
+
+  async function pull(){
+    if(!sb || !S.member || !navigator.onLine) return;
+    const [m, t] = await Promise.all([ sb.from('fish_master').select('categories').eq('id',1).maybeSingle(), sb.from('fish_trips').select('*') ]);
+    if(m.error || t.error){ setSync('error'); return; }
+    if(!dirty.master) S.master = { categories: (m.data && m.data.categories) || [] };
+    const next = {};
+    (t.data||[]).forEach(r => { if(!dirty.deleted.includes(r.id)) next[r.id] = dirty.trips[r.id] && S.trips[r.id] ? S.trips[r.id] : fromRow(r); });
+    Object.keys(dirty.trips).forEach(id => { if(!next[id] && S.trips[id]) next[id] = S.trips[id]; });
+    S.trips = next; S.loaded = true; saveCache(); render(); flush();
+  }
+
+  const masterCats = () => S.master.categories || (S.master.categories = []);
+  function saveMaster(){ dirty.master = true; schedule(); }
+  function saveTrip(t){ dirty.trips[t.id] = true; schedule(); }
+  const tripList = () => Object.values(S.trips).sort((a,b)=> (b.start||'').localeCompare(a.start||'') || (b.createdAt||0)-(a.createdAt||0));
+
+  // ---------- routing ----------
+  function readHash(){
+    const h = location.hash.slice(1);
+    S.confirmDel = false; S.edit = false;
+    if(h.startsWith('trip-')){ S.view='trip'; S.tripId=h.slice(5); }
+    else if(h==='master'||h==='new'){ S.view=h; }
+    else S.view='home';
+    render(true); window.scrollTo(0,0);
+  }
+  const go = v => { location.hash = v; };
+
+  // ---------- views ----------
+  function render(force){
+    const a = document.activeElement;
+    if(!force && a && app.contains(a) && (a.tagName==='TEXTAREA' || (a.tagName==='INPUT' && a.type!=='checkbox'))) return;
+    if(!sb){ app.innerHTML = '<div class="panel empty"><h2>Could not load</h2><p class="muted">Check your connection and open the page again.</p></div>'; return; }
+    if(!S.authReady && !S.loaded){ app.innerHTML = '<div class="panel empty"><h2>Loading your lists…</h2></div>'; return; }
+    if(S.authReady && !S.session){ app.innerHTML = viewLogin(); return; }
+    if(S.authReady && S.session && S.member===false){ app.innerHTML = '<div class="panel empty"><h2>No access</h2><p class="muted">This login is not set up for the packing list.</p><button data-act="signout">Sign out</button></div>'; return; }
+    const v = S.view;
+    app.innerHTML = v==='trip' ? viewTrip() : v==='master' ? viewMaster() : v==='new' ? viewNew() : viewHome();
+    setSync(S.sync==='error' ? 'error' : undefined);
+    if(v==='new'){ const n=document.getElementById('nt-name'); if(n && !n.value) n.focus(); }
+  }
+
+  function viewLogin(){
+    return '<div><div class="eyebrow">Packing</div><h1>Fishing Trip Packer</h1></div>'+
+      '<form class="panel" id="login" style="display:flex;flex-direction:column;gap:12px"><p class="muted" style="margin:0">Sign in with the same login you use for Coach and Kompas.</p>'+
+      '<label class="field">Email<input type="email" id="li-email" autocomplete="username" required></label>'+
+      '<label class="field">Password<input type="password" id="li-pass" autocomplete="current-password" required></label>'+
+      (S.loginErr?'<p class="err" style="margin:0">'+esc(S.loginErr)+'</p>':'')+
+      '<button class="primary" type="submit">Sign in</button></form>';
+  }
+
+  function progress(items){ const n=items.length, p=items.filter(i=>i.packed).length; return {n,p,pct:n?Math.round(p/n*100):0}; }
+  const syncPill = () => '<span id="sync" class="sync">'+syncLabel()+'</span>';
+
+  function viewHome(){
+    const trips = tripList();
+    const withNotes = trips.filter(t=>t.notes && t.notes.trim());
+    const nMaster = masterCats().reduce((s,c)=>s+c.items.length,0);
+    let h = '<header class="row spread" style="align-items:flex-end"><div><div class="eyebrow">Packing</div><h1>Fishing Trip Packer</h1></div>'+syncPill()+'</header>';
+    h += '<div class="row"><button class="primary" data-go="new">+ New trip</button><button data-go="master">Master list ('+nMaster+')</button></div>';
+    h += '<section class="cat"><div class="cat-head"><h3>Trips</h3><span class="muted count">'+trips.length+'</span></div>';
+    if(!trips.length) h += '<p class="muted">No trips yet. Tap <b>New trip</b> and the master list is copied in, ready to tick off.</p>';
+    h += '<div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">';
+    trips.forEach(t=>{ const g=progress(t.items||[]);
+      h += '<button class="panel trip" data-go="trip-'+esc(t.id)+'"><div class="row spread" style="width:100%"><span class="name">'+esc(t.name||'Trip')+'</span>'+
+        (g.n && g.p===g.n ? '<span class="tag ok">All packed</span>' : '<span class="tag">'+(g.n-g.p)+' to pack</span>')+'</div>'+
+        '<span class="muted">'+esc([t.place, dateRange(t)].filter(Boolean).join(' · '))+'</span>'+
+        '<div class="bar" aria-hidden="true"><i style="width:'+g.pct+'%"></i></div><span class="muted count">'+g.p+' of '+g.n+' packed</span></button>';
+    });
+    h += '</div></section>';
+    if(withNotes.length){
+      h += '<section class="cat"><div class="cat-head"><h3>Remember from past trips</h3></div><div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">';
+      withNotes.slice(0,6).forEach(t=>{ h += '<div><div class="eyebrow">'+esc([t.name,t.place,fmtDate(t.start)].filter(Boolean).join(' · '))+'</div><div class="note">'+esc(t.notes)+'</div></div>'; });
+      h += '</div></section>';
+    }
+    h += '<div class="row"><button class="ghost" data-act="signout">Sign out</button></div>';
+    return h;
+  }
+
+  function catBlock(catName, items, mode){
+    const visible = (mode==='trip' && S.hideDone) ? items.filter(i=>!i.packed) : items;
+    const packed = items.filter(i=>i.packed).length;
+    let h = '<section class="cat"><div class="cat-head"><h3>'+esc(catName)+'</h3><span class="muted count">'+(mode==='trip'? packed+'/'+items.length : items.length)+'</span></div>';
+    visible.forEach(i=>{
+      const id='it-'+i.id;
+      if(mode==='trip'){
+        h += '<div class="item'+(i.packed?' packed':'')+'"><input type="checkbox" id="'+esc(id)+'" data-tick="'+esc(i.id)+'"'+(i.packed?' checked':'')+'><label for="'+esc(id)+'">'+esc(i.name)+'</label>'+
+          (S.edit?'<button class="x" data-del-item="'+esc(i.id)+'" aria-label="Remove '+esc(i.name)+'">✕</button>':'')+'</div>';
+      } else {
+        h += '<div class="item"><label>'+esc(i.name)+'</label><button class="x" data-del-master="'+esc(i.id)+'" data-cat="'+esc(catName)+'" aria-label="Remove '+esc(i.name)+'">✕</button></div>';
+      }
+    });
+    if(mode==='trip' && S.hideDone && !visible.length && items.length) h += '<p class="muted" style="margin:6px 2px">All packed.</p>';
+    const fid = 'add-'+mode+'-'+catName.replace(/[^a-z0-9]/gi,'_');
+    h += '<form class="addform" data-add="'+mode+'" data-cat="'+esc(catName)+'"><input type="text" id="'+fid+'" placeholder="Add to '+esc(catName)+'" aria-label="Add item to '+esc(catName)+'" autocomplete="off"><button type="submit">Add</button></form></section>';
+    return h;
+  }
+
+  function viewTrip(){
+    const t = S.trips[S.tripId];
+    if(!t) return '<button class="ghost" data-go="home">‹ Trips</button><div class="panel empty"><h2>Trip not found</h2><p class="muted">It may have been deleted.</p></div>';
+    const items = t.items||[]; const g = progress(items);
+    const order = masterCats().map(c=>c.name);
+    items.forEach(i=>{ if(!order.includes(i.cat)) order.push(i.cat); });
+    let h = '<div class="sticky"><div class="row spread"><button class="ghost" data-go="home">‹ Trips</button>'+syncPill()+'<button class="ghost" data-act="toggle-edit">'+(S.edit?'Done editing':'Edit list')+'</button></div>'+
+      '<div><h1>'+esc(t.name||'Trip')+'</h1><div class="muted">'+esc([t.place, dateRange(t)].filter(Boolean).join(' · '))+'</div></div>'+
+      '<div class="bar" aria-hidden="true"><i style="width:'+g.pct+'%"></i></div>'+
+      '<div class="row spread"><span class="count">'+g.p+' of '+g.n+' packed</span><label class="check"><input type="checkbox" id="hide-done" data-act="hide-done"'+(S.hideDone?' checked':'')+'> Hide packed</label></div></div>';
+    if(S.edit){
+      h += '<div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>Trip details</h2>'+
+        '<label class="field">Trip name<input type="text" id="et-name" data-trip-field="name" value="'+esc(t.name)+'"></label>'+
+        '<label class="field">Where<input type="text" id="et-place" data-trip-field="place" value="'+esc(t.place)+'"></label>'+
+        '<div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1;min-width:0">From<input type="date" id="et-start" data-trip-field="start" value="'+esc(t.start)+'"></label>'+
+        '<label class="field" style="flex:1;min-width:0">To<input type="date" id="et-end" data-trip-field="end" value="'+esc(t.end)+'"></label></div>'+
+        '<label class="check"><input type="checkbox" id="also-master" data-act="also-master"'+(S.alsoMaster?' checked':'')+'> Items I add here also go on the master list</label></div>';
+    }
+    order.forEach(c=>{ const its = items.filter(i=>i.cat===c); if(its.length || S.edit) h += catBlock(c, its, 'trip'); });
+    if(S.edit) h += '<form class="addform" data-add-cat="trip"><input type="text" id="new-cat-trip" placeholder="New category" aria-label="New category" autocomplete="off"><button type="submit">Add category</button></form>';
+    h += '<section class="cat"><div class="cat-head"><h3>Notes for next time</h3></div>'+
+      '<p class="muted" style="margin:6px 0">What worked, what you forgot, what to leave at home. These show up when you plan your next trip.</p>'+
+      '<textarea id="trip-notes" data-notes placeholder="e.g. Bring the second gas bottle. Wind came up from 14:00, fish the north bank early.">'+esc(t.notes)+'</textarea></section>';
+    h += '<div class="row spread"><button data-act="uncheck-all">Untick all</button>'+
+      (S.confirmDel ? '<span class="row"><span>Delete this trip?</span><button class="danger" data-act="del-trip">Yes, delete</button><button data-act="cancel-del">Keep</button></span>'
+                    : '<button class="danger" data-act="ask-del">Delete trip</button>')+'</div>';
+    return h;
+  }
+
+  function viewMaster(){
+    const cats = masterCats();
+    let h = '<div class="row spread"><button class="ghost" data-go="home">‹ Trips</button>'+syncPill()+'</div>';
+    h += '<div><div class="eyebrow">Copied into every new trip</div><h1>Master list</h1></div>';
+    if(!cats.length) h += '<div class="panel empty"><h2>Your master list is empty</h2><p class="muted">Add a category below, then add your gear to it.</p></div>';
+    cats.forEach(c=> h += catBlock(c.name, c.items, 'master'));
+    h += '<form class="addform" data-add-cat="master"><input type="text" id="new-cat-master" placeholder="New category" aria-label="New category" autocomplete="off"><button type="submit">Add category</button></form>';
+    return h;
+  }
+
+  function viewNew(){
+    const trips = tripList();
+    const withNotes = trips.filter(t=>t.notes && t.notes.trim());
+    let h = '<div class="row spread"><button class="ghost" data-go="home">‹ Trips</button></div><h1>New trip</h1>';
+    h += '<form class="panel" id="new-trip" style="display:flex;flex-direction:column;gap:12px">'+
+      '<label class="field">Trip name<input type="text" id="nt-name" required placeholder="e.g. Vaal bass weekend"></label>'+
+      '<label class="field">Where<input type="text" id="nt-place" placeholder="Dam, river or spot"></label>'+
+      '<div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1;min-width:0">From<input type="date" id="nt-start"></label><label class="field" style="flex:1;min-width:0">To<input type="date" id="nt-end"></label></div>'+
+      '<label class="field">Start from<select id="nt-from"><option value="master">Master list</option>'+
+      trips.map(t=>'<option value="'+esc(t.id)+'">Copy of '+esc(t.name||'trip')+(t.start?' ('+esc(fmtDate(t.start))+')':'')+'</option>').join('')+'</select></label>'+
+      '<button class="primary" type="submit">Create trip</button></form>';
+    if(withNotes.length){
+      h += '<section class="cat"><div class="cat-head"><h3>Before you pack, read these</h3></div><div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">';
+      withNotes.forEach(t=>{ h += '<div><div class="eyebrow">'+esc([t.name,t.place,fmtDate(t.start)].filter(Boolean).join(' · '))+'</div><div class="note">'+esc(t.notes)+'</div></div>'; });
+      h += '</div></section>';
+    }
+    return h;
+  }
+
+  // ---------- actions ----------
+  function addMasterItem(cat, name){
+    const cats = masterCats(); let c = cats.find(x=>x.name.toLowerCase()===cat.toLowerCase());
+    if(!c){ c={name:cat, items:[]}; cats.push(c); }
+    if(c.items.some(i=>i.name.toLowerCase()===name.toLowerCase())) return false;
+    c.items.push({id:uid(), name}); saveMaster(); return true;
+  }
+
+  app.addEventListener('click', e=>{
+    const el = e.target.closest('[data-go],[data-act],[data-del-item],[data-del-master]'); if(!el) return;
+    if(el.dataset.go){ go(el.dataset.go); return; }
+    const t = S.trips[S.tripId];
+    if(el.dataset.delItem && t){ t.items = t.items.filter(i=>i.id!==el.dataset.delItem); saveTrip(t); render(true); return; }
+    if(el.dataset.delMaster){ const c = masterCats().find(x=>x.name===el.dataset.cat); if(c){ c.items = c.items.filter(i=>i.id!==el.dataset.delMaster); if(!c.items.length) S.master.categories = masterCats().filter(x=>x!==c); saveMaster(); render(true);} return; }
+    const a = el.dataset.act;
+    if(a==='toggle-edit'){ S.edit=!S.edit; S.confirmDel=false; render(true); }
+    else if(a==='ask-del'){ S.confirmDel=true; render(true); }
+    else if(a==='cancel-del'){ S.confirmDel=false; render(true); }
+    else if(a==='del-trip' && t){ delete S.trips[t.id]; delete dirty.trips[t.id]; dirty.deleted.push(t.id); schedule(); toast('Trip deleted'); go('home'); }
+    else if(a==='uncheck-all' && t){ t.items.forEach(i=>i.packed=false); saveTrip(t); render(true); }
+    else if(a==='signout'){ sb.auth.signOut(); }
+  });
+
+  app.addEventListener('change', e=>{
+    const el = e.target; const t = S.trips[S.tripId];
+    if(el.dataset.tick && t){ const it = t.items.find(i=>i.id===el.dataset.tick); if(it){ it.packed = el.checked; saveTrip(t); render(true); } }
+    else if(el.dataset.act==='hide-done'){ S.hideDone = el.checked; render(true); }
+    else if(el.dataset.act==='also-master'){ S.alsoMaster = el.checked; }
+    else if(el.dataset.tripField && t){ t[el.dataset.tripField] = el.value.trim(); saveTrip(t); }
+  });
+
+  let notesTimer = null;
+  app.addEventListener('input', e=>{
+    if(!e.target.hasAttribute('data-notes')) return;
+    const t = S.trips[S.tripId]; if(!t) return;
+    t.notes = e.target.value; clearTimeout(notesTimer); notesTimer = setTimeout(()=>saveTrip(t), 700);
+  });
+  app.addEventListener('focusout', e=>{
+    if(e.target.hasAttribute && e.target.hasAttribute('data-notes')){ clearTimeout(notesTimer); const t=S.trips[S.tripId]; if(t) saveTrip(t); }
+  });
+
+  app.addEventListener('submit', async e=>{
+    e.preventDefault(); const f = e.target;
+    if(f.id==='login'){
+      S.loginErr='';
+      const { error } = await sb.auth.signInWithPassword({ email:document.getElementById('li-email').value.trim(), password:document.getElementById('li-pass').value });
+      if(error){ S.loginErr = 'Sign-in failed. Check your email and password.'; render(true); }
+      return;
+    }
+    if(f.id==='new-trip'){
+      const name = document.getElementById('nt-name').value.trim(); if(!name) return;
+      const from = document.getElementById('nt-from').value;
+      let items;
+      if(from==='master'){ items = []; masterCats().forEach(c=>c.items.forEach(i=>items.push({id:uid(), cat:c.name, name:i.name, packed:false}))); }
+      else { items = (S.trips[from].items||[]).map(i=>({id:uid(), cat:i.cat, name:i.name, packed:false})); }
+      const t = {id:uid(), name, place:document.getElementById('nt-place').value.trim(), start:document.getElementById('nt-start').value, end:document.getElementById('nt-end').value, notes:'', items, createdAt:Date.now()};
+      S.trips[t.id] = t; saveTrip(t); go('trip-'+t.id); return;
+    }
+    const inp = f.querySelector('input[type=text]'); const val = inp ? inp.value.trim() : ''; if(!val) return;
+    if(f.dataset.addCat){
+      const boxId = 'add-'+f.dataset.addCat+'-'+val.replace(/[^a-z0-9]/gi,'_');
+      if(f.dataset.addCat==='master'){
+        if(!masterCats().some(c=>c.name.toLowerCase()===val.toLowerCase())){ masterCats().push({name:val, items:[]}); saveMaster(); }
+        render(true);
+      } else if(!document.getElementById(boxId)){ inp.value=''; f.insertAdjacentHTML('beforebegin', catBlock(val, [], 'trip')); }
+      const box = document.getElementById(boxId); if(box) box.focus();
+      return;
+    }
+    const cat = f.dataset.cat; const keepId = inp.id;
+    if(f.dataset.add==='trip'){
+      const t = S.trips[S.tripId]; if(!t) return;
+      t.items.push({id:uid(), cat, name:val, packed:false}); saveTrip(t);
+      if(S.alsoMaster){ addMasterItem(cat, val); toast('Added to this trip and the master list'); } else toast('Added to this trip');
+    } else {
+      toast(addMasterItem(cat, val) ? 'Added to master list' : 'Already on the master list');
+    }
+    render(true);
+    const again = document.getElementById(keepId); if(again) again.focus();
+  });
+
+  window.addEventListener('hashchange', readHash);
+  window.addEventListener('online', ()=>{ setSync(); pull(); });
+  window.addEventListener('offline', ()=>setSync());
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') pull(); });
+
+  // ---------- auth ----------
+  async function onSession(session){
+    S.session = session; S.authReady = true;
+    if(!session){ S.member = null; render(true); return; }
+    if(navigator.onLine){
+      const { data, error } = await sb.from('fish_members').select('user_id').eq('user_id', session.user.id).maybeSingle();
+      S.member = error ? (S.loaded || null) : !!data;
+    } else S.member = true;
+    render(true); if(S.member) pull();
+  }
+  if(sb){
+    sb.auth.getSession().then(({data})=>onSession(data.session));
+    sb.auth.onAuthStateChange((ev, s)=>{ if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') onSession(s); });
+  }
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+  readHash();
+})();
+</script>
+</body>
+</html>
