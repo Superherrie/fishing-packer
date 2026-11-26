@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fishing Trip Packer</title>
-<meta name="theme-color" content="#2f5d4e">
+<meta name="theme-color" content="#eef1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111814" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fish Pack">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -23,8 +28,19 @@
 @media (prefers-color-scheme:dark){:root{
   --bg:#111814; --surface:#18221c; --line:#2b3a31; --fg:#e4ebe3; --muted:#9aa99d;
   --water:#7fb8a2; --water-soft:#1f3229; --float:#ff8a3d; --float-soft:#3a2416; --done:#7cc48f; --bad:#ff7b6b; color-scheme:dark}}
-*{box-sizing:border-box}
-html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input,select,textarea,label{touch-action:manipulation}
+/* iPhone: Safari draws date and select fields its own way; make them match the other fields */
+input[type=date],select{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]:not(:focus):invalid,input[type=date]:placeholder-shown{color:var(--muted)}
+select{padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat}
+input[type=checkbox]{flex:none}
+/* landscape iPhone: keep text clear of the notch */
+@supports(padding:max(0px)){.sticky{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 64px}
 [hidden]{display:none!important}
@@ -187,7 +203,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   function viewLogin(){
     return '<div><div class="eyebrow">Packing</div><h1>Fishing Trip Packer</h1></div>'+
       '<form class="panel" id="login" style="display:flex;flex-direction:column;gap:12px"><p class="muted" style="margin:0">Sign in with the same login you use for Coach and Kompas.</p>'+
-      '<label class="field">Email<input type="email" id="li-email" autocomplete="username" required></label>'+
+      '<label class="field">Email<input type="email" id="li-email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" required></label>'+
       '<label class="field">Password<input type="password" id="li-pass" autocomplete="current-password" required></label>'+
       (S.loginErr?'<p class="err" style="margin:0">'+esc(S.loginErr)+'</p>':'')+
       '<button class="primary" type="submit">Sign in</button></form>';
@@ -236,7 +252,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     });
     if(mode==='trip' && S.hideDone && !visible.length && items.length) h += '<p class="muted" style="margin:6px 2px">All packed.</p>';
     const fid = 'add-'+mode+'-'+catName.replace(/[^a-z0-9]/gi,'_');
-    h += '<form class="addform" data-add="'+mode+'" data-cat="'+esc(catName)+'"><input type="text" id="'+fid+'" placeholder="Add to '+esc(catName)+'" aria-label="Add item to '+esc(catName)+'" autocomplete="off"><button type="submit">Add</button></form></section>';
+    h += '<form class="addform" data-add="'+mode+'" data-cat="'+esc(catName)+'"><input type="text" id="'+fid+'" placeholder="Add to '+esc(catName)+'" aria-label="Add item to '+esc(catName)+'" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button type="submit">Add</button></form></section>';
     return h;
   }
 

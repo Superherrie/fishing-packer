@@ -1,3 +1,4 @@
 .env
 *.local
 .claude/settings.local.json
+fishing-packing.html
