@@ -108,7 +108,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   const toastEl = document.getElementById('toast');
   const sb = window.supabase && window.FISH_CONFIG ? window.supabase.createClient(FISH_CONFIG.url, FISH_CONFIG.anonKey, {auth:{persistSession:true, storageKey:'fish-auth'}}) : null;
 
-  const S = { view:'home', tripId:null, edit:false, hideDone:false, alsoMaster:true, confirmDel:false,
+  const S = { view:'home', tripId:null, edit:false, hideDone:false, confirmDel:false,
     session:null, member:null, authReady:false, master:{categories:[]}, trips:{}, loaded:false, sync:'ok', loginErr:'' };
 
   // ---------- local copy (works offline at the dam) ----------
@@ -272,7 +272,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         '<label class="field">Where<input type="text" id="et-place" data-trip-field="place" value="'+esc(t.place)+'"></label>'+
         '<div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1;min-width:0">From<input type="date" id="et-start" data-trip-field="start" value="'+esc(t.start)+'"></label>'+
         '<label class="field" style="flex:1;min-width:0">To<input type="date" id="et-end" data-trip-field="end" value="'+esc(t.end)+'"></label></div>'+
-        '<label class="check"><input type="checkbox" id="also-master" data-act="also-master"'+(S.alsoMaster?' checked':'')+'> Items I add here also go on the master list</label></div>';
+        '<p class="muted" style="margin:0">Items you add to a trip also go on the master list.</p></div>';
     }
     order.forEach(c=>{ const its = items.filter(i=>i.cat===c); if(its.length || S.edit) h += catBlock(c, its, 'trip'); });
     if(S.edit) h += '<form class="addform" data-add-cat="trip"><input type="text" id="new-cat-trip" placeholder="New category" aria-label="New category" autocomplete="off"><button type="submit">Add category</button></form>';
@@ -341,7 +341,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     const el = e.target; const t = S.trips[S.tripId];
     if(el.dataset.tick && t){ const it = t.items.find(i=>i.id===el.dataset.tick); if(it){ it.packed = el.checked; saveTrip(t); render(true); } }
     else if(el.dataset.act==='hide-done'){ S.hideDone = el.checked; render(true); }
-    else if(el.dataset.act==='also-master'){ S.alsoMaster = el.checked; }
     else if(el.dataset.tripField && t){ t[el.dataset.tripField] = el.value.trim(); saveTrip(t); }
   });
 
@@ -386,7 +385,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     if(f.dataset.add==='trip'){
       const t = S.trips[S.tripId]; if(!t) return;
       t.items.push({id:uid(), cat, name:val, packed:false}); saveTrip(t);
-      if(S.alsoMaster){ addMasterItem(cat, val); toast('Added to this trip and the master list'); } else toast('Added to this trip');
+      toast(addMasterItem(cat, val) ? 'Added to this trip and the master list' : 'Added to this trip (already on the master list)');
     } else {
       toast(addMasterItem(cat, val) ? 'Added to master list' : 'Already on the master list');
     }
