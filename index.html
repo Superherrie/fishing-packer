@@ -76,6 +76,11 @@ label.field{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size
 .item label{flex:1;min-width:0;cursor:pointer}
 .item.packed label{color:var(--muted);text-decoration:line-through}
 .x{min-height:36px;min-width:36px;padding:0;border-radius:8px;color:var(--muted)}
+.buy{min-height:36px;padding:0 10px;border-radius:99px;font-size:.8rem;color:var(--muted);background:transparent;flex:none;white-space:nowrap}
+.buy[aria-pressed=true]{background:var(--float-soft);border-color:var(--float);color:var(--float)}
+.item .from{display:block;font-size:.75rem;color:var(--muted);text-decoration:none}
+.cat.shop .cat-head{border-bottom-color:var(--float-soft)}
+.cat.shop h3{color:var(--float)}
 .addform{display:flex;gap:8px;margin-top:6px}
 .addform input{flex:1;min-width:0}
 .addform button{flex:none}
@@ -209,7 +214,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       '<button class="primary" type="submit">Sign in</button></form>';
   }
 
-  function progress(items){ const n=items.length, p=items.filter(i=>i.packed).length; return {n,p,pct:n?Math.round(p/n*100):0}; }
+  // packed = ticked (packed at home, or bought on the way); buy = still to buy on the way
+  function progress(items){ const n=items.length, p=items.filter(i=>i.packed).length, b=items.filter(i=>i.buy&&!i.packed).length;
+    return {n,p,b,left:n-p-b,pct:n?Math.round(p/n*100):0}; }
+  function leftTags(g){
+    if(g.n && g.p===g.n) return '<span class="tag ok">All packed</span>';
+    return (g.left?'<span class="tag">'+g.left+' to pack</span>':'')+(g.b?' <span class="tag">'+g.b+' to buy</span>':'');
+  }
   const syncPill = () => '<span id="sync" class="sync">'+syncLabel()+'</span>';
 
   function viewHome(){
@@ -223,7 +234,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     h += '<div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">';
     trips.forEach(t=>{ const g=progress(t.items||[]);
       h += '<button class="panel trip" data-go="trip-'+esc(t.id)+'"><div class="row spread" style="width:100%"><span class="name">'+esc(t.name||'Trip')+'</span>'+
-        (g.n && g.p===g.n ? '<span class="tag ok">All packed</span>' : '<span class="tag">'+(g.n-g.p)+' to pack</span>')+'</div>'+
+        '<span>'+leftTags(g)+'</span></div>'+
         '<span class="muted">'+esc([t.place, dateRange(t)].filter(Boolean).join(' · '))+'</span>'+
         '<div class="bar" aria-hidden="true"><i style="width:'+g.pct+'%"></i></div><span class="muted count">'+g.p+' of '+g.n+' packed</span></button>';
     });
@@ -237,7 +248,21 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     return h;
   }
 
-  function catBlock(catName, items, mode){
+  const buyBtn = (i, attr) => '<button class="buy" '+attr+' aria-pressed="'+(i.buy?'true':'false')+'" aria-label="Buy '+esc(i.name)+' on the way">🛒 '+(i.buy?'Buy':'')+'</button>';
+
+  // the "Buy on the way" shopping list at the top of a trip; ticking = bought
+  function shopBlock(items){
+    const visible = S.hideDone ? items.filter(i=>!i.packed) : items;
+    const got = items.filter(i=>i.packed).length;
+    let h = '<section class="cat shop"><div class="cat-head"><h3>🛒 Buy on the way</h3><span class="muted count">'+got+'/'+items.length+' bought</span></div>';
+    visible.forEach(i=>{ const id='it-'+i.id;
+      h += '<div class="item'+(i.packed?' packed':'')+'"><input type="checkbox" id="'+esc(id)+'" data-tick="'+esc(i.id)+'"'+(i.packed?' checked':'')+'><label for="'+esc(id)+'">'+esc(i.name)+'<span class="from">'+esc(i.cat)+'</span></label>'+
+        buyBtn(i, 'data-buy="'+esc(i.id)+'"')+(S.edit?'<button class="x" data-del-item="'+esc(i.id)+'" aria-label="Remove '+esc(i.name)+'">✕</button>':'')+'</div>'; });
+    if(S.hideDone && !visible.length) h += '<p class="muted" style="margin:6px 2px">All bought.</p>';
+    return h+'</section>';
+  }
+
+  function catBlock(catName, items, mode, allCount){
     const visible = (mode==='trip' && S.hideDone) ? items.filter(i=>!i.packed) : items;
     const packed = items.filter(i=>i.packed).length;
     let h = '<section class="cat"><div class="cat-head"><h3>'+esc(catName)+'</h3><span class="muted count">'+(mode==='trip'? packed+'/'+items.length : items.length)+'</span></div>';
@@ -245,11 +270,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       const id='it-'+i.id;
       if(mode==='trip'){
         h += '<div class="item'+(i.packed?' packed':'')+'"><input type="checkbox" id="'+esc(id)+'" data-tick="'+esc(i.id)+'"'+(i.packed?' checked':'')+'><label for="'+esc(id)+'">'+esc(i.name)+'</label>'+
-          (S.edit?'<button class="x" data-del-item="'+esc(i.id)+'" aria-label="Remove '+esc(i.name)+'">✕</button>':'')+'</div>';
+          buyBtn(i, 'data-buy="'+esc(i.id)+'"')+(S.edit?'<button class="x" data-del-item="'+esc(i.id)+'" aria-label="Remove '+esc(i.name)+'">✕</button>':'')+'</div>';
       } else {
-        h += '<div class="item"><label>'+esc(i.name)+'</label><button class="x" data-del-master="'+esc(i.id)+'" data-cat="'+esc(catName)+'" aria-label="Remove '+esc(i.name)+'">✕</button></div>';
+        h += '<div class="item"><label>'+esc(i.name)+'</label>'+buyBtn(i, 'data-buy-master="'+esc(i.id)+'" data-cat="'+esc(catName)+'"')+
+          '<button class="x" data-del-master="'+esc(i.id)+'" data-cat="'+esc(catName)+'" aria-label="Remove '+esc(i.name)+'">✕</button></div>';
       }
     });
+    if(mode==='trip' && !items.length && allCount) h += '<p class="muted" style="margin:6px 2px">Everything here is on the buy list.</p>';
     if(mode==='trip' && S.hideDone && !visible.length && items.length) h += '<p class="muted" style="margin:6px 2px">All packed.</p>';
     const fid = 'add-'+mode+'-'+catName.replace(/[^a-z0-9]/gi,'_');
     h += '<form class="addform" data-add="'+mode+'" data-cat="'+esc(catName)+'"><input type="text" id="'+fid+'" placeholder="Add to '+esc(catName)+'" aria-label="Add item to '+esc(catName)+'" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><button type="submit">Add</button></form></section>';
@@ -265,7 +292,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     let h = '<div class="sticky"><div class="row spread"><button class="ghost" data-go="home">‹ Trips</button>'+syncPill()+'<button class="ghost" data-act="toggle-edit">'+(S.edit?'Done editing':'Edit list')+'</button></div>'+
       '<div><h1>'+esc(t.name||'Trip')+'</h1><div class="muted">'+esc([t.place, dateRange(t)].filter(Boolean).join(' · '))+'</div></div>'+
       '<div class="bar" aria-hidden="true"><i style="width:'+g.pct+'%"></i></div>'+
-      '<div class="row spread"><span class="count">'+g.p+' of '+g.n+' packed</span><label class="check"><input type="checkbox" id="hide-done" data-act="hide-done"'+(S.hideDone?' checked':'')+'> Hide packed</label></div></div>';
+      '<div class="row spread"><span class="count">'+g.p+' of '+g.n+' done'+(g.b?' · '+g.b+' to buy':'')+'</span><label class="check"><input type="checkbox" id="hide-done" data-act="hide-done"'+(S.hideDone?' checked':'')+'> Hide packed</label></div></div>';
     if(S.edit){
       h += '<div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>Trip details</h2>'+
         '<label class="field">Trip name<input type="text" id="et-name" data-trip-field="name" value="'+esc(t.name)+'"></label>'+
@@ -274,7 +301,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         '<label class="field" style="flex:1;min-width:0">To<input type="date" id="et-end" data-trip-field="end" value="'+esc(t.end)+'"></label></div>'+
         '<p class="muted" style="margin:0">Items you add to a trip also go on the master list.</p></div>';
     }
-    order.forEach(c=>{ const its = items.filter(i=>i.cat===c); if(its.length || S.edit) h += catBlock(c, its, 'trip'); });
+    const shop = items.filter(i=>i.buy);
+    if(shop.length) h += shopBlock(shop);
+    else h += '<p class="muted" style="margin:0">Tap 🛒 next to anything you\'ll buy on the way. It moves to a shopping list at the top.</p>';
+    order.forEach(c=>{ const all = items.filter(i=>i.cat===c), its = all.filter(i=>!i.buy);
+      if(its.length || S.edit) h += catBlock(c, its, 'trip', all.length); });
     if(S.edit) h += '<form class="addform" data-add-cat="trip"><input type="text" id="new-cat-trip" placeholder="New category" aria-label="New category" autocomplete="off"><button type="submit">Add category</button></form>';
     h += '<section class="cat"><div class="cat-head"><h3>Notes for next time</h3></div>'+
       '<p class="muted" style="margin:6px 0">What worked, what you forgot, what to leave at home. These show up when you plan your next trip.</p>'+
@@ -288,7 +319,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   function viewMaster(){
     const cats = masterCats();
     let h = '<div class="row spread"><button class="ghost" data-go="home">‹ Trips</button>'+syncPill()+'</div>';
-    h += '<div><div class="eyebrow">Copied into every new trip</div><h1>Master list</h1></div>';
+    h += '<div><div class="eyebrow">Copied into every new trip</div><h1>Master list</h1><p class="muted" style="margin:6px 0 0">Items marked 🛒 Buy start on the shopping list of each new trip.</p></div>';
     if(!cats.length) h += '<div class="panel empty"><h2>Your master list is empty</h2><p class="muted">Add a category below, then add your gear to it.</p></div>';
     cats.forEach(c=> h += catBlock(c.name, c.items, 'master'));
     h += '<form class="addform" data-add-cat="master"><input type="text" id="new-cat-master" placeholder="New category" aria-label="New category" autocomplete="off"><button type="submit">Add category</button></form>';
@@ -323,9 +354,18 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   }
 
   app.addEventListener('click', e=>{
-    const el = e.target.closest('[data-go],[data-act],[data-del-item],[data-del-master]'); if(!el) return;
+    const el = e.target.closest('[data-go],[data-act],[data-del-item],[data-del-master],[data-buy],[data-buy-master]'); if(!el) return;
     if(el.dataset.go){ go(el.dataset.go); return; }
     const t = S.trips[S.tripId];
+    if(el.dataset.buy && t){ const it = t.items.find(i=>i.id===el.dataset.buy); if(!it) return;
+      it.buy = !it.buy; if(it.buy) it.packed = false; saveTrip(t);
+      // remember it on the master list so the next trip starts the same way
+      const mc = masterCats().find(c=>c.name.toLowerCase()===String(it.cat).toLowerCase());
+      const mi = mc && mc.items.find(i=>i.name.toLowerCase()===it.name.toLowerCase());
+      if(mi && !!mi.buy !== it.buy){ mi.buy = it.buy; saveMaster(); }
+      toast(it.buy ? 'On the buy list' : 'Back on the packing list'); render(true); return; }
+    if(el.dataset.buyMaster){ const c = masterCats().find(x=>x.name===el.dataset.cat); const mi = c && c.items.find(i=>i.id===el.dataset.buyMaster);
+      if(mi){ mi.buy = !mi.buy; saveMaster(); render(true); } return; }
     if(el.dataset.delItem && t){ t.items = t.items.filter(i=>i.id!==el.dataset.delItem); saveTrip(t); render(true); return; }
     if(el.dataset.delMaster){ const c = masterCats().find(x=>x.name===el.dataset.cat); if(c){ c.items = c.items.filter(i=>i.id!==el.dataset.delMaster); if(!c.items.length) S.master.categories = masterCats().filter(x=>x!==c); saveMaster(); render(true);} return; }
     const a = el.dataset.act;
@@ -366,8 +406,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       const name = document.getElementById('nt-name').value.trim(); if(!name) return;
       const from = document.getElementById('nt-from').value;
       let items;
-      if(from==='master'){ items = []; masterCats().forEach(c=>c.items.forEach(i=>items.push({id:uid(), cat:c.name, name:i.name, packed:false}))); }
-      else { items = (S.trips[from].items||[]).map(i=>({id:uid(), cat:i.cat, name:i.name, packed:false})); }
+      if(from==='master'){ items = []; masterCats().forEach(c=>c.items.forEach(i=>items.push({id:uid(), cat:c.name, name:i.name, packed:false, buy:!!i.buy}))); }
+      else { items = (S.trips[from].items||[]).map(i=>({id:uid(), cat:i.cat, name:i.name, packed:false, buy:!!i.buy})); }
       const t = {id:uid(), name, place:document.getElementById('nt-place').value.trim(), start:document.getElementById('nt-start').value, end:document.getElementById('nt-end').value, notes:'', items, createdAt:Date.now()};
       S.trips[t.id] = t; saveTrip(t); go('trip-'+t.id); return;
     }
